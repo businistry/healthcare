@@ -32,21 +32,41 @@ node server/server.js
 
 ## 2. Run the iOS app
 
-The app ships as a Swift Playgrounds app package (`.swiftpm`) — no `.xcodeproj`
-needed:
+> This branch (`xcode-device-build`) ships the app as a full Xcode project so
+> it can run on a **physical iPhone** with live admin-portal data. (The
+> original `claude/ecstatic-heisenberg-9648dn` branch has the simpler
+> `.swiftpm` package version, which is simulator-friendly only.)
 
-1. On a Mac with **Xcode 15+**, open `MyChartMock.swiftpm` directly (File → Open…).
-2. Select an iPhone simulator and press **Run**.
+### In the simulator
+
+1. On a Mac with **Xcode 15+**, open `MyChartMock.xcodeproj`.
+2. Select an iPhone simulator and press **Run** (⌘R).
 3. Tap **Log In** with any (or no) credentials.
 
-The app fetches content from `http://127.0.0.1:8080` at launch (and on
-pull-to-refresh on the Home tab) — this reaches the server running on the same
-Mac when using the simulator. If the server isn't running, the app falls back
-to bundled sample data and shows an "Offline demo data" note on Home.
+The app fetches content from `http://127.0.0.1:8080` at launch and on
+pull-to-refresh on the Home tab. If the server isn't running, it falls back to
+bundled sample data and shows an "Offline demo data" note on Home.
 
-> Testing on a physical device? Point `ContentAPI.baseURL`
-> (`MyChartMock.swiftpm/ContentAPI.swift`) at your Mac's LAN address, e.g.
-> `http://192.168.1.20:8080`.
+### On a physical iPhone
+
+1. **Xcode → Settings → Accounts → +** and sign in with your Apple ID
+   (a free "Personal Team" is enough).
+2. Select the **MyChartMock** target → **Signing & Capabilities** → choose your
+   Team. If the bundle ID collides, change `com.businistry.mychart-mock` to
+   anything unique.
+3. On the iPhone: **Settings → Privacy & Security → Developer Mode → On**
+   (the phone restarts).
+4. Plug the phone in, select it as the run destination, and press ⌘R. On first
+   launch, trust yourself on the phone under **Settings → General →
+   VPN & Device Management**.
+5. For live admin-portal data on the device, edit `macLANAddress` in
+   `MyChartMock/ContentAPI.swift` to your Mac's Wi-Fi IP (System Settings →
+   Wi-Fi → Details…) and make sure the phone is on the same network. The
+   bundled Info.plist already allows local-network HTTP
+   (`NSAllowsLocalNetworking`); iOS will ask for Local Network permission the
+   first time — tap Allow.
+
+Free-account note: installs expire after 7 days; just press ⌘R to reinstall.
 
 ## App features
 
@@ -77,10 +97,12 @@ server/
 ├── public/admin.html      # Admin portal (single file, schema-driven forms)
 └── data.json              # Published content (generated; gitignored)
 
-MyChartMock.swiftpm/
-├── Package.swift          # iOS app package manifest (iOS 16+)
+MyChartMock.xcodeproj/     # Xcode project (open this)
+MyChartMock/
+├── Info.plist             # ATS local-networking exception + local network usage string
+├── Assets.xcassets        # App icon placeholder + accent color
 ├── MyChartMockApp.swift   # App entry point + Session state (content + interactions)
-├── ContentAPI.swift       # PortalContent model + API client (ISO-8601 dates)
+├── ContentAPI.swift       # PortalContent model + API client (edit macLANAddress for device testing)
 ├── Theme.swift            # Colors, card style, badges, avatars
 ├── Models.swift           # Decodable domain models + bundled fallback data
 ├── LoginView.swift

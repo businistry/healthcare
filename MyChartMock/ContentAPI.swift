@@ -13,12 +13,22 @@ struct PortalContent: Decodable {
 }
 
 enum ContentAPI {
-    /// Base URL of the content server.
-    ///
-    /// The default works in the iOS Simulator with `node server/server.js`
-    /// running on the same Mac. To test on a physical device, replace this
-    /// with your Mac's LAN address, e.g. `http://192.168.1.20:8080`.
-    static let baseURL = URL(string: "http://127.0.0.1:8080")!
+    /// Address of your Mac on the local network, used when running on a
+    /// physical iPhone. Find it in System Settings → Wi-Fi → Details…,
+    /// then edit this string (keep the :8080 port). The iPhone and Mac
+    /// must be on the same Wi-Fi network.
+    static let macLANAddress = "http://192.168.1.20:8080"
+
+    /// Base URL of the content server (`node server/server.js`).
+    /// In the simulator, 127.0.0.1 reaches the Mac it runs on; on a real
+    /// device it would reach the phone itself, so the LAN address is used.
+    static let baseURL: URL = {
+        #if targetEnvironment(simulator)
+        return URL(string: "http://127.0.0.1:8080")!
+        #else
+        return URL(string: macLANAddress)!
+        #endif
+    }()
 
     static func fetchContent() async throws -> PortalContent {
         var request = URLRequest(url: baseURL.appending(path: "api/content"))
