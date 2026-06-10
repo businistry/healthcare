@@ -7,3 +7,7 @@ DerivedData/
 *.moved-aside
 *.swiftpm/.swiftpm
 .swiftpm/
+
+# Content server (data.json is seeded on first run; admin edits live there)
+server/data.json
+server/data.json.tmp

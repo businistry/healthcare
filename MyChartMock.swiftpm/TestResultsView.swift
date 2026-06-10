@@ -2,9 +2,11 @@ import SwiftUI
 import Charts
 
 struct TestResultsView: View {
+    @EnvironmentObject private var session: Session
+
     var body: some View {
         NavigationStack {
-            List(SampleData.testResults) { result in
+            List(session.content.testResults) { result in
                 NavigationLink {
                     TestResultDetailView(result: result)
                 } label: {

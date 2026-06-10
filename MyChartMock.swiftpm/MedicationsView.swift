@@ -6,7 +6,7 @@ struct MedicationsView: View {
     var body: some View {
         List {
             Section {
-                ForEach(SampleData.medications) { medication in
+                ForEach(session.content.medications) { medication in
                     MedicationRow(medication: medication)
                 }
             } footer: {

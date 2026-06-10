@@ -24,6 +24,7 @@ struct HomeView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
+            .refreshable { await session.refreshContent() }
             .background(Theme.background)
             .navigationTitle("MyChart")
             .navigationBarTitleDisplayMode(.inline)
@@ -42,6 +43,11 @@ struct HomeView: View {
             Text(session.patient.organization)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if !session.isUsingLiveContent {
+                Label("Offline demo data — pull to refresh", systemImage: "wifi.slash")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
         }
         .padding(.top, 8)
     }
@@ -49,7 +55,7 @@ struct HomeView: View {
     private var shortcutGrid: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
             shortcut(icon: "calendar.badge.plus", label: "Schedule\nVisit")
-            shortcut(icon: "flask", label: "Test\nResults", badge: SampleData.testResults.filter(\.isNew).count)
+            shortcut(icon: "flask", label: "Test\nResults", badge: session.content.testResults.filter(\.isNew).count)
             shortcut(icon: "envelope", label: "Messages", badge: session.unreadMessageCount)
             NavigationLink {
                 MedicationsView()
@@ -99,7 +105,7 @@ struct HomeView: View {
             Text("Coming Up")
                 .font(.headline)
 
-            if let next = SampleData.upcomingAppointments.first {
+            if let next = session.content.upcomingAppointments.min(by: { $0.date < $1.date }) {
                 NavigationLink {
                     AppointmentDetailView(appointment: next)
                 } label: {
@@ -133,24 +139,35 @@ struct HomeView: View {
             Text("For You")
                 .font(.headline)
 
-            feedItem(
-                icon: "flask.fill",
-                title: "New test results available",
-                detail: "Lipid Panel and Vitamin D results are ready to view.",
-                time: "Yesterday"
-            )
-            feedItem(
-                icon: "envelope.fill",
-                title: "Message from Dr. Anita Rao",
-                detail: "\u{201C}I reviewed your lab results from last week…\u{201D}",
-                time: "Yesterday"
-            )
-            feedItem(
-                icon: "checkmark.circle.fill",
-                title: "eCheck-In available",
-                detail: "Save time at your Annual Physical by checking in now.",
-                time: "2 days ago"
-            )
+            let newResults = session.content.testResults.filter(\.isNew)
+            if !newResults.isEmpty {
+                feedItem(
+                    icon: "flask.fill",
+                    title: newResults.count == 1
+                        ? "New test result available"
+                        : "\(newResults.count) new test results available",
+                    detail: newResults.map(\.name).joined(separator: ", ") + " ready to view.",
+                    time: newResults[0].collectedDate.shortStyle
+                )
+            }
+
+            if let latest = session.content.messageThreads.max(by: { $0.date < $1.date }) {
+                feedItem(
+                    icon: "envelope.fill",
+                    title: "Message from \(latest.senderName)",
+                    detail: "\u{201C}\(latest.messages.last?.text.prefix(80) ?? "")…\u{201D}",
+                    time: latest.date.shortStyle
+                )
+            }
+
+            if let next = session.content.upcomingAppointments.min(by: { $0.date < $1.date }) {
+                feedItem(
+                    icon: "checkmark.circle.fill",
+                    title: "eCheck-In available",
+                    detail: "Save time at your \(next.visitType) by checking in now.",
+                    time: next.date.shortStyle
+                )
+            }
         }
     }
 

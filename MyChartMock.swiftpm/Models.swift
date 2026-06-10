@@ -1,8 +1,11 @@
 import Foundation
 
 // MARK: - Domain models (all data in this app is fictional demo content)
+//
+// Models are Decodable so they can be loaded from the admin content server
+// (server/server.js). `id` is generated locally and excluded from decoding.
 
-struct Patient {
+struct Patient: Decodable {
     let name: String
     let preferredName: String
     let dateOfBirth: String
@@ -11,7 +14,7 @@ struct Patient {
     let organization: String
 }
 
-struct Appointment: Identifiable {
+struct Appointment: Identifiable, Decodable {
     let id = UUID()
     let providerName: String
     let specialty: String
@@ -21,9 +24,13 @@ struct Appointment: Identifiable {
     let address: String
     let isVideoVisit: Bool
     let instructions: String
+
+    private enum CodingKeys: String, CodingKey {
+        case providerName, specialty, visitType, date, location, address, isVideoVisit, instructions
+    }
 }
 
-struct MessageThread: Identifiable {
+struct MessageThread: Identifiable, Decodable {
     let id = UUID()
     let senderName: String
     let senderRole: String
@@ -31,16 +38,24 @@ struct MessageThread: Identifiable {
     let date: Date
     var isUnread: Bool
     let messages: [ChatMessage]
+
+    private enum CodingKeys: String, CodingKey {
+        case senderName, senderRole, subject, date, isUnread, messages
+    }
 }
 
-struct ChatMessage: Identifiable {
+struct ChatMessage: Identifiable, Decodable {
     let id = UUID()
     let fromPatient: Bool
     let text: String
     let date: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case fromPatient, text, date
+    }
 }
 
-struct TestResult: Identifiable {
+struct TestResult: Identifiable, Decodable {
     let id = UUID()
     let name: String
     let collectedDate: Date
@@ -49,24 +64,36 @@ struct TestResult: Identifiable {
     let providerComment: String?
     let components: [ResultComponent]
     let history: [HistoryPoint]
+
+    private enum CodingKeys: String, CodingKey {
+        case name, collectedDate, orderedBy, isNew, providerComment, components, history
+    }
 }
 
-struct ResultComponent: Identifiable {
+struct ResultComponent: Identifiable, Decodable {
     let id = UUID()
     let name: String
     let value: String
     let unit: String
     let referenceRange: String
     let isAbnormal: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case name, value, unit, referenceRange, isAbnormal
+    }
 }
 
-struct HistoryPoint: Identifiable {
+struct HistoryPoint: Identifiable, Decodable {
     let id = UUID()
     let date: Date
     let value: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case date, value
+    }
 }
 
-struct Medication: Identifiable {
+struct Medication: Identifiable, Decodable {
     let id = UUID()
     let name: String
     let dosage: String
@@ -75,9 +102,13 @@ struct Medication: Identifiable {
     let refillsRemaining: Int
     let lastFilled: Date
     let pharmacy: String
+
+    private enum CodingKeys: String, CodingKey {
+        case name, dosage, instructions, prescriber, refillsRemaining, lastFilled, pharmacy
+    }
 }
 
-struct BillingAccount: Identifiable {
+struct BillingAccount: Identifiable, Decodable {
     let id = UUID()
     let description: String
     let serviceDate: Date
@@ -85,6 +116,10 @@ struct BillingAccount: Identifiable {
     let totalCharged: Double
     let insurancePaid: Double
     var amountDue: Double { max(totalCharged - insurancePaid, 0) }
+
+    private enum CodingKeys: String, CodingKey {
+        case description, serviceDate, provider, totalCharged, insurancePaid
+    }
 }
 
 // MARK: - Sample data
@@ -305,6 +340,22 @@ enum SampleData {
             insurancePaid: 162.50
         )
     ]
+}
+
+extension SampleData {
+    /// Bundled fallback content, used until the content server responds
+    /// (or when it is unreachable).
+    static var fallbackContent: PortalContent {
+        PortalContent(
+            patient: patient,
+            upcomingAppointments: upcomingAppointments,
+            pastAppointments: pastAppointments,
+            messageThreads: messageThreads,
+            testResults: testResults,
+            medications: medications,
+            billingAccounts: billingAccounts
+        )
+    }
 }
 
 // MARK: - Formatting helpers

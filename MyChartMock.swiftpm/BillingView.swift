@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct BillingView: View {
+    @EnvironmentObject private var session: Session
+
     private var totalDue: Double {
-        SampleData.billingAccounts.reduce(0) { $0 + $1.amountDue }
+        session.content.billingAccounts.reduce(0) { $0 + $1.amountDue }
     }
 
     var body: some View {
@@ -30,7 +32,7 @@ struct BillingView: View {
             }
 
             Section("Recent Charges") {
-                ForEach(SampleData.billingAccounts) { account in
+                ForEach(session.content.billingAccounts) { account in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(account.description)

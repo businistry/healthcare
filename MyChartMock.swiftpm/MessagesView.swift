@@ -7,7 +7,7 @@ struct MessagesView: View {
 
     var body: some View {
         NavigationStack {
-            List(SampleData.messageThreads) { thread in
+            List(session.content.messageThreads.sorted { $0.date > $1.date }) { thread in
                 NavigationLink {
                     MessageThreadView(thread: thread)
                         .onAppear { markRead(thread) }

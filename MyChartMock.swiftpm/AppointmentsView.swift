@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AppointmentsView: View {
+    @EnvironmentObject private var session: Session
     @State private var selectedSegment = 0
 
     var body: some View {
@@ -15,8 +16,8 @@ struct AppointmentsView: View {
 
                 List {
                     let items = selectedSegment == 0
-                        ? SampleData.upcomingAppointments
-                        : SampleData.pastAppointments.sorted { $0.date > $1.date }
+                        ? session.content.upcomingAppointments.sorted { $0.date < $1.date }
+                        : session.content.pastAppointments.sorted { $0.date > $1.date }
 
                     ForEach(items) { appointment in
                         NavigationLink {

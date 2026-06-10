@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyChart Mock — Admin Portal</title>
+<style>
+  :root {
+    --primary: #c71733;
+    --primary-dark: #99081f;
+    --bg: #f4f4f6;
+    --card: #ffffff;
+    --border: #e2e2e8;
+    --text: #1c1c1e;
+    --muted: #6e6e73;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 20px; margin: 0; font-weight: 700; }
+  header .sub { font-size: 12px; opacity: .85; }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  nav.tabs {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  nav.tabs button {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  nav.tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card .meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.wide { grid-column: 1 / -1; }
+  .field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .field input[type=text], .field input[type=number], .field input[type=datetime-local], .field textarea, .field select {
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 14px;
+    font-family: inherit; background: #fafafa; width: 100%;
+  }
+  .field textarea { min-height: 72px; resize: vertical; }
+  .field input:focus, .field textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; background: #fff; }
+  .checkbox { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding-top: 18px; }
+  .checkbox input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+  .sub-list { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 12px; }
+  .sub-list > .sub-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .sub-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fbfbfd; }
+
+  button.btn {
+    border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-danger { background: transparent; color: #b00020; border: 1px solid #e6b3bc; }
+  .btn-small { padding: 5px 10px; font-size: 12px; }
+  .row-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .toolbar .spacer { flex: 1; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1c1c1e; color: #fff; padding: 12px 20px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #b00020; }
+
+  .dirty-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ffd60a; margin-left: 6px; vertical-align: middle; visibility: hidden; }
+  .dirty .dirty-dot { visibility: visible; }
+
+  /* Login overlay */
+  #login-overlay {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #login-overlay .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 32px; width: 340px; text-align: center;
+  }
+  #login-overlay .logo {
+    width: 56px; height: 56px; border-radius: 14px; margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px;
+  }
+  #login-overlay h2 { margin: 0 0 4px; font-size: 18px; }
+  #login-overlay p { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+  #login-overlay input {
+    width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    font-size: 14px; margin-bottom: 12px; font-family: inherit;
+  }
+  #login-error { color: #b00020; font-size: 12px; min-height: 16px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div id="login-overlay">
+  <div class="panel">
+    <div class="logo">&#10084;</div>
+    <h2>MyChart Mock Admin</h2>
+    <p>Enter the admin key to manage client-facing content.</p>
+    <input type="password" id="admin-key-input" placeholder="Admin key" autocomplete="current-password">
+    <div id="login-error"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="login()">Sign In</button>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1>MyChart Mock — Admin Portal <span class="dirty-dot" title="Unsaved changes"></span></h1>
+    <div class="sub">Edits here update the data shown in the patient iOS app</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" style="border-color:#fff;color:#fff" onclick="resetToSeed()">Reset Demo Data</button>
+    <button class="btn" style="background:#fff;color:var(--primary)" onclick="save()">Publish Changes</button>
+    <button class="btn btn-ghost" style="border-color:rgba(255,255,255,.5);color:#fff" onclick="logout()">Log Out</button>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="toolbar" id="section-toolbar"></div>
+  <div id="content"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Schema — drives form generation. Field types:
+//   text | textarea | datetime | number | currency | bool | nullable-textarea
+// ---------------------------------------------------------------------------
+
+const APPOINTMENT_FIELDS = [
+  { key: 'visitType', label: 'Visit type' },
+  { key: 'providerName', label: 'Provider' },
+  { key: 'specialty', label: 'Specialty' },
+  { key: 'date', label: 'Date & time', type: 'datetime' },
+  { key: 'location', label: 'Location' },
+  { key: 'address', label: 'Address' },
+  { key: 'isVideoVisit', label: 'Video visit', type: 'bool' },
+  { key: 'instructions', label: 'Visit instructions', type: 'textarea', wide: true },
+];
+
+const SCHEMA = {
+  patient: {
+    label: 'Patient',
+    type: 'object',
+    fields: [
+      { key: 'name', label: 'Full name' },
+      { key: 'preferredName', label: 'Preferred name' },
+      { key: 'dateOfBirth', label: 'Date of birth (display text)' },
+      { key: 'mrn', label: 'MRN' },
+      { key: 'primaryCareProvider', label: 'Primary care provider' },
+      { key: 'organization', label: 'Organization' },
+    ],
+  },
+  upcomingAppointments: {
+    label: 'Upcoming Visits',
+    type: 'array',
+    itemLabel: 'appointment',
+    titleKey: 'visitType',
+    subtitleKeys: ['providerName', 'date'],
+    fields: APPOINTMENT_FIELDS,
+    blank: () => ({ visitType: 'Office Visit', providerName: '', specialty: '', date: new Date().toISOString(), location: '', address: '', isVideoVisit: false, instructions: '' }),
+  },
+  pastAppointments: {
+    label: 'Past Visits',
+    type: 'array',
+    itemLabel: 'appointment',
+    titleKey: 'visitType',
+    subtitleKeys: ['providerName', 'date'],
+    fields: APPOINTMENT_FIELDS,
+    blank: () => ({ visitType: 'Office Visit', providerName: '', specialty: '', date: new Date().toISOString(), location: '', address: '', isVideoVisit: false, instructions: '' }),
+  },
+  messageThreads: {
+    label: 'Messages',
+    type: 'array',
+    itemLabel: 'message thread',
+    titleKey: 'subject',
+    subtitleKeys: ['senderName', 'date'],
+    fields: [
+      { key: 'subject', label: 'Subject' },
+      { key: 'senderName', label: 'Sender name' },
+      { key: 'senderRole', label: 'Sender role' },
+      { key: 'date', label: 'Thread date', type: 'datetime' },
+      { key: 'isUnread', label: 'Unread', type: 'bool' },
+      {
+        key: 'messages', label: 'Messages in thread', type: 'sublist', itemLabel: 'message',
+        fields: [
+          { key: 'fromPatient', label: 'Sent by patient', type: 'bool' },
+          { key: 'date', label: 'Sent at', type: 'datetime' },
+          { key: 'text', label: 'Message text', type: 'textarea', wide: true },
+        ],
+        blank: () => ({ fromPatient: false, text: '', date: new Date().toISOString() }),
+      },
+    ],
+    blank: () => ({ senderName: '', senderRole: '', subject: '', date: new Date().toISOString(), isUnread: true, messages: [] }),
+  },
+  testResults: {
+    label: 'Test Results',
+    type: 'array',
+    itemLabel: 'test result',
+    titleKey: 'name',
+    subtitleKeys: ['orderedBy', 'collectedDate'],
+    fields: [
+      { key: 'name', label: 'Test name' },
+      { key: 'orderedBy', label: 'Ordered by' },
+      { key: 'collectedDate', label: 'Collected', type: 'datetime' },
+      { key: 'isNew', label: 'Show "NEW" badge', type: 'bool' },
+      { key: 'providerComment', label: 'Provider comment (blank = none)', type: 'nullable-textarea', wide: true },
+      {
+        key: 'components', label: 'Result components', type: 'sublist', itemLabel: 'component',
+        fields: [
+          { key: 'name', label: 'Component' },
+          { key: 'value', label: 'Value' },
+          { key: 'unit', label: 'Unit' },
+          { key: 'referenceRange', label: 'Reference range' },
+          { key: 'isAbnormal', label: 'Flag abnormal', type: 'bool' },
+        ],
+        blank: () => ({ name: '', value: '', unit: '', referenceRange: '', isAbnormal: false }),
+      },
+      {
+        key: 'history', label: 'Trend history (2+ points shows a chart)', type: 'sublist', itemLabel: 'history point',
+        fields: [
+          { key: 'date', label: 'Date', type: 'datetime' },
+          { key: 'value', label: 'Value', type: 'number' },
+        ],
+        blank: () => ({ date: new Date().toISOString(), value: 0 }),
+      },
+    ],
+    blank: () => ({ name: '', collectedDate: new Date().toISOString(), orderedBy: '', isNew: true, providerComment: null, components: [], history: [] }),
+  },
+  medications: {
+    label: 'Medications',
+    type: 'array',
+    itemLabel: 'medication',
+    titleKey: 'name',
+    subtitleKeys: ['prescriber'],
+    fields: [
+      { key: 'name', label: 'Medication name' },
+      { key: 'dosage', label: 'Dosage summary' },
+      { key: 'instructions', label: 'Instructions', type: 'textarea', wide: true },
+      { key: 'prescriber', label: 'Prescriber' },
+      { key: 'pharmacy', label: 'Pharmacy' },
+      { key: 'refillsRemaining', label: 'Refills remaining', type: 'number', integer: true },
+      { key: 'lastFilled', label: 'Last filled', type: 'datetime' },
+    ],
+    blank: () => ({ name: '', dosage: '', instructions: '', prescriber: '', refillsRemaining: 0, lastFilled: new Date().toISOString(), pharmacy: '' }),
+  },
+  billingAccounts: {
+    label: 'Billing',
+    type: 'array',
+    itemLabel: 'charge',
+    titleKey: 'description',
+    subtitleKeys: ['provider', 'serviceDate'],
+    fields: [
+      { key: 'description', label: 'Description' },
+      { key: 'provider', label: 'Provider' },
+      { key: 'serviceDate', label: 'Service date', type: 'datetime' },
+      { key: 'totalCharged', label: 'Total charged ($)', type: 'currency' },
+      { key: 'insurancePaid', label: 'Insurance paid ($)', type: 'currency' },
+    ],
+    blank: () => ({ description: '', serviceDate: new Date().toISOString(), provider: '', totalCharged: 0, insurancePaid: 0 }),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+let state = null;
+let activeTab = 'patient';
+
+function adminKey() { return localStorage.getItem('adminKey') || ''; }
+
+// The unsaved-changes indicator lives on <header> as a .dirty class.
+function setDirty(on) {
+  document.querySelector('header').classList.toggle('dirty', on);
+}
+
+function toast(msg, isError) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ---------------------------------------------------------------------------
+// Auth + data loading
+// ---------------------------------------------------------------------------
+
+async function login() {
+  const key = document.getElementById('admin-key-input').value;
+  // Verify the key by attempting a no-op authorized request pattern:
+  // we just store it and try to load; PUT will validate for real on publish.
+  const res = await fetch('/api/content');
+  if (!res.ok) {
+    document.getElementById('login-error').textContent = 'Could not reach the content server.';
+    return;
+  }
+  // Validate key with a dry-run PUT of current content.
+  const current = await res.json();
+  const check = await fetch('/api/content', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key },
+    body: JSON.stringify(current),
+  });
+  if (check.status === 401) {
+    document.getElementById('login-error').textContent = 'Invalid admin key.';
+    return;
+  }
+  localStorage.setItem('adminKey', key);
+  document.getElementById('login-overlay').style.display = 'none';
+  state = current;
+  renderTabs();
+  renderSection();
+}
+
+function logout() {
+  localStorage.removeItem('adminKey');
+  location.reload();
+}
+
+async function boot() {
+  if (!adminKey()) return; // login overlay stays up
+  const res = await fetch('/api/content');
+  if (!res.ok) { toast('Could not load content', true); return; }
+  state = await res.json();
+  document.getElementById('login-overlay').style.display = 'none';
+  renderTabs();
+  renderSection();
+}
+
+async function save() {
+  if (!state) return;
+  const res = await fetch('/api/content', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey() },
+    body: JSON.stringify(state),
+  });
+  if (res.status === 401) {
+    toast('Admin key rejected — sign in again', true);
+    logout();
+    return;
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    toast(err.error || 'Failed to publish', true);
+    return;
+  }
+  setDirty(false);
+  toast('Published — the app will see these changes on next refresh');
+}
+
+async function resetToSeed() {
+  if (!confirm('Replace ALL content with the original demo data? This cannot be undone.')) return;
+  const res = await fetch('/api/reset', {
+    method: 'POST',
+    headers: { 'X-Admin-Key': adminKey() },
+  });
+  if (!res.ok) { toast('Reset failed', true); return; }
+  const fresh = await fetch('/api/content');
+  state = await fresh.json();
+  setDirty(false);
+  renderSection();
+  toast('Demo data restored');
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+function renderTabs() {
+  const nav = document.getElementById('tabs');
+  nav.innerHTML = '';
+  for (const key of Object.keys(SCHEMA)) {
+    const def = SCHEMA[key];
+    const btn = document.createElement('button');
+    const count = def.type === 'array' ? ` (${(state[key] || []).length})` : '';
+    btn.textContent = def.label + count;
+    btn.className = key === activeTab ? 'active' : '';
+    btn.onclick = () => { activeTab = key; renderTabs(); renderSection(); };
+    nav.appendChild(btn);
+  }
+}
+
+function renderSection() {
+  const def = SCHEMA[activeTab];
+  const root = document.getElementById('content');
+  const toolbar = document.getElementById('section-toolbar');
+  root.innerHTML = '';
+  toolbar.innerHTML = '';
+
+  if (def.type === 'object') {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.appendChild(fieldGrid(state[activeTab], def.fields));
+    root.appendChild(card);
+    return;
+  }
+
+  // Array section toolbar
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-primary';
+  addBtn.textContent = `+ Add ${def.itemLabel}`;
+  addBtn.onclick = () => {
+    state[activeTab].unshift(def.blank());
+    setDirty(true);
+    renderTabs();
+    renderSection();
+  };
+  toolbar.appendChild(addBtn);
+
+  (state[activeTab] || []).forEach((item, index) => {
+    root.appendChild(itemCard(item, index, def));
+  });
+
+  if ((state[activeTab] || []).length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.innerHTML = `<div class="meta">No ${def.itemLabel}s yet. Use "+ Add ${def.itemLabel}" to create one.</div>`;
+    root.appendChild(empty);
+  }
+}
+
+function itemCard(item, index, def) {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const title = document.createElement('h3');
+  title.textContent = item[def.titleKey] || `(untitled ${def.itemLabel})`;
+  card.appendChild(title);
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = (def.subtitleKeys || [])
+    .map((k) => formatMeta(item[k]))
+    .filter(Boolean)
+    .join(' · ');
+  card.appendChild(meta);
+
+  card.appendChild(fieldGrid(item, def.fields, () => {
+    title.textContent = item[def.titleKey] || `(untitled ${def.itemLabel})`;
+  }));
+
+  const actions = document.createElement('div');
+  actions.className = 'row-actions';
+  const del = document.createElement('button');
+  del.className = 'btn btn-danger btn-small';
+  del.textContent = `Delete ${def.itemLabel}`;
+  del.onclick = () => {
+    if (!confirm(`Delete this ${def.itemLabel}?`)) return;
+    state[activeTab].splice(index, 1);
+    setDirty(true);
+    renderTabs();
+    renderSection();
+  };
+  actions.appendChild(del);
+  card.appendChild(actions);
+
+  return card;
+}
+
+function fieldGrid(obj, fields, onTitleChange) {
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  for (const f of fields) {
+    if (f.type === 'sublist') {
+      grid.appendChild(subList(obj, f));
+      continue;
+    }
+    grid.appendChild(fieldControl(obj, f, onTitleChange));
+  }
+  return grid;
+}
+
+function fieldControl(obj, f, onTitleChange) {
+  const wrap = document.createElement('div');
+  wrap.className = 'field' + (f.wide || f.type === 'textarea' || f.type === 'nullable-textarea' ? ' wide' : '');
+
+  if (f.type === 'bool') {
+    wrap.className = 'checkbox';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !!obj[f.key];
+    input.onchange = () => { obj[f.key] = input.checked; setDirty(true); };
+    const label = document.createElement('label');
+    label.textContent = f.label;
+    wrap.appendChild(input);
+    wrap.appendChild(label);
+    return wrap;
+  }
+
+  const label = document.createElement('label');
+  label.textContent = f.label;
+  wrap.appendChild(label);
+
+  let input;
+  if (f.type === 'textarea' || f.type === 'nullable-textarea') {
+    input = document.createElement('textarea');
+    input.value = obj[f.key] == null ? '' : obj[f.key];
+    input.oninput = () => {
+      const v = input.value;
+      obj[f.key] = f.type === 'nullable-textarea' && v.trim() === '' ? null : v;
+      setDirty(true);
+    };
+  } else if (f.type === 'datetime') {
+    input = document.createElement('input');
+    input.type = 'datetime-local';
+    input.value = isoToLocal(obj[f.key]);
+    input.onchange = () => {
+      if (input.value) obj[f.key] = new Date(input.value).toISOString();
+      setDirty(true);
+    };
+  } else if (f.type === 'number' || f.type === 'currency') {
+    input = document.createElement('input');
+    input.type = 'number';
+    if (f.type === 'currency') input.step = '0.01';
+    if (f.integer) input.step = '1';
+    input.value = obj[f.key] ?? 0;
+    input.oninput = () => {
+      let n = parseFloat(input.value);
+      if (isNaN(n)) n = 0;
+      obj[f.key] = f.integer ? Math.max(0, Math.round(n)) : n;
+      setDirty(true);
+    };
+  } else {
+    input = document.createElement('input');
+    input.type = 'text';
+    input.value = obj[f.key] ?? '';
+    input.oninput = () => {
+      obj[f.key] = input.value;
+      setDirty(true);
+      if (onTitleChange) onTitleChange();
+    };
+  }
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function subList(obj, f) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sub-list field wide';
+
+  const title = document.createElement('div');
+  title.className = 'sub-title';
+  title.textContent = f.label;
+  wrap.appendChild(title);
+
+  const listEl = document.createElement('div');
+  wrap.appendChild(listEl);
+
+  function renderItems() {
+    listEl.innerHTML = '';
+    (obj[f.key] || []).forEach((sub, i) => {
+      const itemEl = document.createElement('div');
+      itemEl.className = 'sub-item';
+      itemEl.appendChild(fieldGrid(sub, f.fields));
+      const actions = document.createElement('div');
+      actions.className = 'row-actions';
+      const del = document.createElement('button');
+      del.className = 'btn btn-danger btn-small';
+      del.textContent = `Remove ${f.itemLabel}`;
+      del.onclick = () => {
+        obj[f.key].splice(i, 1);
+        setDirty(true);
+        renderItems();
+      };
+      actions.appendChild(del);
+      itemEl.appendChild(actions);
+      listEl.appendChild(itemEl);
+    });
+  }
+  renderItems();
+
+  const add = document.createElement('button');
+  add.className = 'btn btn-ghost btn-small';
+  add.textContent = `+ Add ${f.itemLabel}`;
+  add.onclick = () => {
+    if (!Array.isArray(obj[f.key])) obj[f.key] = [];
+    obj[f.key].push(f.blank());
+    setDirty(true);
+    renderItems();
+  };
+  wrap.appendChild(add);
+
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function isoToLocal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatMeta(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
+    const d = new Date(v);
+    if (!isNaN(d)) return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  }
+  return String(v);
+}
+
+window.addEventListener('beforeunload', (e) => {
+  if (document.querySelector('header').classList.contains('dirty')) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+document.getElementById('admin-key-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') login();
+});
+
+boot();
+</script>
+</body>
+</html>

@@ -94,8 +94,10 @@ struct MenuView: View {
 /// Test results list reusable inside the Menu navigation stack
 /// (the Results tab owns its own NavigationStack).
 struct TestResultsListEmbed: View {
+    @EnvironmentObject private var session: Session
+
     var body: some View {
-        List(SampleData.testResults) { result in
+        List(session.content.testResults) { result in
             NavigationLink {
                 TestResultDetailView(result: result)
             } label: {
